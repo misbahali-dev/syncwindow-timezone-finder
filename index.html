@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SyncWindow — Meeting Timezone Overlap Finder</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    try {
+      if (localStorage.getItem("syncwindow-theme") === "dark") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch {}
+  </script>
+  <script src="js/cities-data.js" defer></script>
+  <script src="js/timezone.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="navbar" id="top">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">SyncWindow</a>
+
+      <nav class="nav-links" aria-label="Page sections">
+        <a href="#setup">Setup</a>
+        <a href="#cities">Cities</a>
+        <a href="#timeline">Timeline</a>
+        <a href="#results">Slots</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="theme-btn" class="nav-btn icon-btn" aria-label="Switch to dark mode" title="Toggle theme">
+          <svg class="moon-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+          </svg>
+          <svg class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
+        <button type="button" id="share-btn" class="nav-btn">Share</button>
+        <button type="button" id="reset-btn" class="nav-btn">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page">
+    <h1 class="sr-only">SyncWindow — Meeting Timezone Overlap Finder</h1>
+
+    <section id="setup" class="panel">
+      <div class="panel-head">
+        <h2>Setup &amp; Controls</h2>
+        <span class="muted small" id="city-count">0 of 6 cities</span>
+      </div>
+
+      <form id="add-city-form" class="search-form" novalidate>
+        <div class="search-box">
+          <label for="city-input" class="sr-only">Add city or time zone</label>
+          <input
+            type="text"
+            id="city-input"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="city-listbox"
+            placeholder="Search city or IANA time zone"
+            autocomplete="off"
+          />
+          <div id="city-listbox" class="dropdown" role="listbox" hidden></div>
+          <p class="error-text" id="city-error" role="alert"></p>
+        </div>
+        <button type="submit" class="btn btn-purple">Add city</button>
+      </form>
+
+      <div class="controls-row">
+        <div class="control">
+          <label for="meeting-date">Meeting date</label>
+          <input type="date" id="meeting-date" />
+        </div>
+
+        <div class="control">
+          <label id="duration-label">Meeting duration</label>
+          <div class="custom-select" id="duration-dropdown">
+            <button
+              type="button"
+              id="duration-btn"
+              class="select-trigger"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-labelledby="duration-label duration-text"
+            >
+              <span id="duration-text">30 min</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            <ul id="duration-menu" class="select-menu" role="listbox" aria-labelledby="duration-label" hidden>
+              <li role="option" data-value="15">15 min</li>
+              <li role="option" data-value="30" aria-selected="true">30 min</li>
+              <li role="option" data-value="45">45 min</li>
+              <li role="option" data-value="60">1 hr</li>
+              <li role="option" data-value="75">1 hr 15 min</li>
+              <li role="option" data-value="90">1 hr 30 min</li>
+              <li role="option" data-value="105">1 hr 45 min</li>
+              <li role="option" data-value="120">2 hrs</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="control">
+          <label for="format-toggle">Clock format</label>
+          <button type="button" id="format-toggle" class="toggle-group" aria-pressed="false">
+            <span class="opt-12">12h</span>
+            <span class="opt-24">24h</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="dst-notice" id="dst-notice" hidden></p>
+    </section>
+
+    <section id="cities" class="panel">
+      <div class="panel-head">
+        <h2>Selected Cities &amp; Working Hours</h2>
+      </div>
+      <div id="cities-list" class="cities-grid"></div>
+    </section>
+
+    <section id="timeline" class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>24-Hour Visual Timeline</h2>
+          <p class="muted small" id="timeline-subtitle"></p>
+        </div>
+        <div class="legend" id="timeline-legend" hidden>
+          <span><i class="sw sw-off"></i>Off</span>
+          <span><i class="sw sw-work"></i>Working</span>
+          <span><i class="sw sw-overlap"></i>Overlap</span>
+          <span><i class="sw sw-now"></i>Now</span>
+        </div>
+      </div>
+
+      <div class="table-wrap" tabindex="0">
+        <div id="timeline-area"></div>
+      </div>
+      <p class="scroll-hint" id="scroll-hint" hidden>Swipe or scroll sideways to view all 24 hours.</p>
+    </section>
+
+    <section id="results" class="panel">
+      <div class="panel-head">
+        <h2>Overlap &amp; Suggested Meeting Slots</h2>
+        <button type="button" id="copy-btn" class="btn btn-light" disabled>Copy summary</button>
+      </div>
+      <div id="status-live" class="sr-only" aria-live="polite"></div>
+      <div id="results-area" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>SyncWindow</span>
+      <span>City data: <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0)</span>
+    </div>
+  </footer>
+</body>
+</html>
